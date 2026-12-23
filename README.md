@@ -8,11 +8,11 @@ I built this project to take one stock all the way through a data workflow: get 
 
 One thing before any numbers: I made these prices up. I had no internet access in the environment I used, so I simulated 605 days that behave a bit like Apple (AAPL). Please read every figure as practice material. None of it is what Apple's stock did.
 
-## Downloads
+## <img src="assets/icon-download.svg" width="22" alt=""> Downloads
 
-[![Download the PDF report](https://img.shields.io/badge/Download-PDF_report-D03B3B?style=for-the-badge&logo=readthedocs&logoColor=white)](https://github.com/soumyakantabera/apple-stock-analysis-case-study/raw/main/AAPL_Stock_Case_Study_Report.pdf)
-[![Download the Python code](https://img.shields.io/badge/Download-Python_code-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://github.com/soumyakantabera/apple-stock-analysis-case-study/raw/main/downloads/aapl-python-code.zip)
-[![Download the SQL file](https://img.shields.io/badge/Download-SQL_file-003B57?style=for-the-badge&logo=sqlite&logoColor=white)](https://github.com/soumyakantabera/apple-stock-analysis-case-study/raw/main/downloads/aapl-sql.zip)
+[![Download the PDF report](https://img.shields.io/badge/Download-PDF_report-D03B3B?style=for-the-badge&logo=data:image/svg%2bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgd2lkdGg9IjI0IiBoZWlnaHQ9IjI0IiByb2xlPSJpbWciIGFyaWEtbGFiZWw9InJlcG9ydCI%2BPGcgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmZmZmIiBzdHJva2Utd2lkdGg9IjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI%2BPHBhdGggZD0iTTYgM2g4bDQgNHYxNEg2ek0xNCAzdjRoNE05IDEyaDZNOSAxNmg2Ii8%2BPC9nPjwvc3ZnPgo%3D)](https://github.com/soumyakantabera/apple-stock-analysis-case-study/raw/main/AAPL_Stock_Case_Study_Report.pdf)
+[![Download the Python code](https://img.shields.io/badge/Download-Python_code-3776AB?style=for-the-badge&logo=data:image/svg%2bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgd2lkdGg9IjI0IiBoZWlnaHQ9IjI0IiByb2xlPSJpbWciIGFyaWEtbGFiZWw9ImNvZGUiPjxnIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZmZmZiIgc3Ryb2tlLXdpZHRoPSIyIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxwYXRoIGQ9Im04IDctNSA1IDUgNW04LTEwIDUgNS01IDVNMTQgNGwtNCAxNiIvPjwvZz48L3N2Zz4K)](https://github.com/soumyakantabera/apple-stock-analysis-case-study/raw/main/downloads/aapl-python-code.zip)
+[![Download the SQL file](https://img.shields.io/badge/Download-SQL_file-003B57?style=for-the-badge&logo=data:image/svg%2bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgd2lkdGg9IjI0IiBoZWlnaHQ9IjI0IiByb2xlPSJpbWciIGFyaWEtbGFiZWw9ImRhdGFiYXNlIj48ZyBmaWxsPSJub25lIiBzdHJva2U9IiNmZmZmZmYiIHN0cm9rZS13aWR0aD0iMiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48ZWxsaXBzZSBjeD0iMTIiIGN5PSI1LjUiIHJ4PSI4IiByeT0iMi44Ii8%2BPHBhdGggZD0iTTQgNS41djEzYzAgMS41IDMuNiAyLjggOCAyLjhzOC0xLjMgOC0yLjh2LTEzTTQgMTJjMCAxLjUgMy42IDIuOCA4IDIuOHM4LTEuMyA4LTIuOCIvPjwvZz48L3N2Zz4K)](https://github.com/soumyakantabera/apple-stock-analysis-case-study/raw/main/downloads/aapl-sql.zip)
 
 The Python and SQL buttons give you a zip. To read the code here instead, open [aapl_case_study.py](aapl_case_study.py), [analysis_extras.py](analysis_extras.py), [build_report.py](build_report.py), [build_dashboard.py](docs/build_dashboard.py) or [sql_analysis_tables.sql](sql_analysis_tables.sql).
 
@@ -22,7 +22,7 @@ If you only have a minute: $10,000 put in at the start would have been worth abo
 
 If you would rather click around, open the [interactive page](docs/index.html) (download it first, or publish `docs/` with GitHub Pages). There is also a [PDF version](AAPL_Stock_Case_Study_Report.pdf).
 
-## The numbers at a glance
+## <img src="assets/icon-chart.svg" width="22" alt=""> The numbers at a glance
 
 | Metric | Value | What I make of it |
 |---|---|---|
@@ -34,7 +34,7 @@ If you would rather click around, open the [interactive page](docs/index.html) (
 | Average daily volume | 77.6M shares | Easy to buy and sell |
 | RSI (14) at the end | 64.9 | Warm, but below 70 |
 
-## The 28 months, told simply
+## <img src="assets/icon-story.svg" width="22" alt=""> The 28 months, told simply
 
 ### A rough start (January to March 2023)
 
@@ -56,7 +56,7 @@ September lost 9.3% and the rest of the autumn went nowhere much. January 2025 w
 
 February bounced 8.3%, March was flat and April added 2.9% up to the 25th. The last price is $188.29. That is above the recent averages and still below the 200-day one, so the recovery is real but unfinished.
 
-## The charts, one at a time
+## <img src="assets/icon-chart.svg" width="22" alt=""> The charts, one at a time
 
 ### Price and moving averages
 
@@ -154,7 +154,7 @@ A drawdown is a fall from a high. Days down counts trading days from the high to
 | Bollinger Bands | 20-day average ± 2 standard deviations | The range that has been normal lately |
 | Drawdown | Close / highest close so far - 1 | How far you are below your best moment |
 
-## How it works under the hood
+## <img src="assets/icon-code.svg" width="22" alt=""> How it works under the hood
 
 1. **Make the data.** generate_mock_yfinance_data() picks one random return for each weekday, using a fixed seed so you get the same result I did. It then builds open, high, low and volume around each close. I did not remove market holidays.
 2. **Save it.** The raw table goes to aapl_stock_data.csv, so you can open it in a spreadsheet.
@@ -163,7 +163,7 @@ A drawdown is a fall from a high. Days down counts trading days from the high to
 5. **Draw it.** generate_visualizations() saves the six charts.
 6. **Check it in SQL.** sql_analysis_tables.sql rebuilds the core numbers from the raw prices. Its moving averages and drawdown match the pandas ones, which is a useful sign that neither side is wrong.
 
-## The data
+## <img src="assets/icon-database.svg" width="22" alt=""> The data
 
 With a live connection I would have run:
 
@@ -193,7 +193,7 @@ First five rows of `stock_prices`:
 | 2023-01-05 | 134.32 | 135.33 | 132.61 | 133.89 | 100.20     |
 | 2023-01-06 | 133.58 | 134.17 | 132.98 | 133.49 | 95.64      |
 
-## The SQL side
+## <img src="assets/icon-database.svg" width="22" alt=""> The SQL side
 
 `sql_analysis_tables.sql` is written for SQLite and builds these tables:
 
@@ -259,6 +259,7 @@ apple-stock-analysis-case-study/
 ├── finance_case_study.db       # SQLite (stock_prices + technical_indicators)
 ├── sql_analysis_tables.sql     # SQL tables and signal detection
 ├── analysis_extras.py          # Extra tables shared by the PDF and web page
+├── assets/                     # Icons
 ├── build_report.py             # Builds the PDF
 ├── downloads/                  # Zipped Python and SQL for the download buttons
 ├── docs/
@@ -277,7 +278,7 @@ apple-stock-analysis-case-study/
 └── README.md
 ```
 
-## How to run it
+## <img src="assets/icon-code.svg" width="22" alt=""> How to run it
 
 ```bash
 git clone https://github.com/soumyakantabera/apple-stock-analysis-case-study
