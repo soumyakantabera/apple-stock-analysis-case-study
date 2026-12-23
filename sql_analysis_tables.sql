@@ -1,9 +1,9 @@
 -- =====================================================
 -- SQL Analysis Tables for AAPL Case Study
--- Calculations performed entirely in SQL using window functions
+-- Written for SQLite. Run after aapl_case_study.py has created stock_prices.
 -- =====================================================
 
--- 1. Daily Returns Table (simple LAG for previous close)
+-- 1. Daily returns (LAG gives the previous close)
 DROP TABLE IF EXISTS daily_returns;
 CREATE TABLE daily_returns (
     date TEXT PRIMARY KEY,
@@ -25,14 +25,15 @@ SELECT
     END AS daily_return,
     CASE 
         WHEN LAG(close, 1) OVER (ORDER BY date) IS NOT NULL 
-        THEN LOG(close / LAG(close, 1) OVER (ORDER BY date))
+        THEN LN(close / LAG(close, 1) OVER (ORDER BY date))
         ELSE NULL 
     END AS log_return
 FROM stock_prices;
 
--- 2. Moving Averages & Bollinger Bands Foundation (window functions)
--- Note: Full Bollinger requires stddev which SQLite doesn't have natively in window context.
--- We create the base and let Python fill advanced indicators if needed.
+-- 2. Moving averages and the Bollinger middle band
+-- Each average stays NULL until its window is full, matching the pandas output.
+-- bb_upper and bb_lower are left NULL: SQLite has no built-in standard
+-- deviation, so the Python script calculates them.
 DROP TABLE IF EXISTS moving_averages;
 CREATE TABLE moving_averages (
     date TEXT PRIMARY KEY,
@@ -49,15 +50,19 @@ INSERT INTO moving_averages
 SELECT 
     date,
     close,
-    AVG(close) OVER (ORDER BY date ROWS BETWEEN 19 PRECEDING AND CURRENT ROW) AS ma_20,
-    AVG(close) OVER (ORDER BY date ROWS BETWEEN 49 PRECEDING AND CURRENT ROW) AS ma_50,
-    AVG(close) OVER (ORDER BY date ROWS BETWEEN 199 PRECEDING AND CURRENT ROW) AS ma_200,
-    AVG(close) OVER (ORDER BY date ROWS BETWEEN 19 PRECEDING AND CURRENT ROW) AS bb_middle,
-    NULL AS bb_upper,   -- Placeholder - calculated in Python for precision
+    CASE WHEN COUNT(*) OVER (ORDER BY date ROWS BETWEEN 19 PRECEDING AND CURRENT ROW) = 20
+         THEN AVG(close) OVER (ORDER BY date ROWS BETWEEN 19 PRECEDING AND CURRENT ROW) END AS ma_20,
+    CASE WHEN COUNT(*) OVER (ORDER BY date ROWS BETWEEN 49 PRECEDING AND CURRENT ROW) = 50
+         THEN AVG(close) OVER (ORDER BY date ROWS BETWEEN 49 PRECEDING AND CURRENT ROW) END AS ma_50,
+    CASE WHEN COUNT(*) OVER (ORDER BY date ROWS BETWEEN 199 PRECEDING AND CURRENT ROW) = 200
+         THEN AVG(close) OVER (ORDER BY date ROWS BETWEEN 199 PRECEDING AND CURRENT ROW) END AS ma_200,
+    CASE WHEN COUNT(*) OVER (ORDER BY date ROWS BETWEEN 19 PRECEDING AND CURRENT ROW) = 20
+         THEN AVG(close) OVER (ORDER BY date ROWS BETWEEN 19 PRECEDING AND CURRENT ROW) END AS bb_middle,
+    NULL AS bb_upper,
     NULL AS bb_lower
 FROM stock_prices;
 
--- 3. Drawdown Analysis Table (requires running maximum - possible with window + subquery)
+-- 3. Drawdown from the running maximum
 DROP TABLE IF EXISTS drawdown_analysis;
 CREATE TABLE drawdown_analysis (
     date TEXT PRIMARY KEY,
@@ -75,34 +80,42 @@ SELECT
         MAX(close) OVER (ORDER BY date ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS drawdown
 FROM stock_prices;
 
--- 4. Yearly Performance Summary (GROUP BY + aggregates)
+-- 4. Yearly performance
+-- max_drawdown is measured inside each calendar year.
 DROP TABLE IF EXISTS yearly_performance;
 CREATE TABLE yearly_performance (
     year TEXT PRIMARY KEY,
     start_close REAL,
     end_close REAL,
     total_return REAL,
-    avg_daily_vol REAL,
+    avg_daily_vol REAL,   -- millions of shares
     max_drawdown REAL,
     trading_days INTEGER
 );
 
+WITH daily AS (
+    SELECT
+        strftime('%Y', date) AS year,
+        close,
+        volume,
+        FIRST_VALUE(close) OVER (PARTITION BY strftime('%Y', date) ORDER BY date) AS start_close,
+        FIRST_VALUE(close) OVER (PARTITION BY strftime('%Y', date) ORDER BY date DESC) AS end_close,
+        MAX(close) OVER (PARTITION BY strftime('%Y', date) ORDER BY date) AS running_max
+    FROM stock_prices
+)
 INSERT INTO yearly_performance
-SELECT 
-    strftime('%Y', date) AS year,
-    (SELECT close FROM stock_prices s2 WHERE strftime('%Y', s2.date) = strftime('%Y', s1.date) ORDER BY s2.date LIMIT 1) AS start_close,
-    (SELECT close FROM stock_prices s3 WHERE strftime('%Y', s3.date) = strftime('%Y', s1.date) ORDER BY s3.date DESC LIMIT 1) AS end_close,
-    ((SELECT close FROM stock_prices s3 WHERE strftime('%Y', s3.date) = strftime('%Y', s1.date) ORDER BY s3.date DESC LIMIT 1) - 
-     (SELECT close FROM stock_prices s2 WHERE strftime('%Y', s2.date) = strftime('%Y', s1.date) ORDER BY s2.date LIMIT 1)) / 
-     (SELECT close FROM stock_prices s2 WHERE strftime('%Y', s2.date) = strftime('%Y', s1.date) ORDER BY s2.date LIMIT 1) AS total_return,
-    AVG(volume) / 1000000 AS avg_daily_vol,
-    MIN((close - MAX(close) OVER (PARTITION BY strftime('%Y', date) ORDER BY date ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW)) / 
-        MAX(close) OVER (PARTITION BY strftime('%Y', date) ORDER BY date ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW)) AS max_drawdown,
-    COUNT(*) AS trading_days
-FROM stock_prices s1
-GROUP BY strftime('%Y', date);
+SELECT
+    year,
+    MIN(start_close),
+    MIN(end_close),
+    (MIN(end_close) - MIN(start_close)) / MIN(start_close),
+    AVG(volume) / 1000000,
+    MIN((close - running_max) / running_max),
+    COUNT(*)
+FROM daily
+GROUP BY year;
 
--- 5. Technical Signals Summary (example of SQL-detected events)
+-- 5. Moving-average crossovers
 DROP TABLE IF EXISTS technical_signals;
 CREATE TABLE technical_signals (
     signal_date TEXT,
@@ -111,13 +124,13 @@ CREATE TABLE technical_signals (
     description TEXT
 );
 
--- Golden Cross detection (50-day MA crosses above 200-day MA)
+-- Golden Cross: 50-day MA crosses above 200-day MA
 INSERT INTO technical_signals
 SELECT 
     m1.date,
     'Golden Cross' AS signal_type,
     m1.close,
-    '50-day MA crossed above 200-day MA - Bullish signal' AS description
+    '50-day MA crossed above 200-day MA: bullish signal' AS description
 FROM moving_averages m1
 JOIN moving_averages m2 ON m1.date = m2.date
 WHERE m1.ma_50 > m1.ma_200 
@@ -125,13 +138,13 @@ WHERE m1.ma_50 > m1.ma_200
       (SELECT ma_200 FROM moving_averages WHERE date < m1.date ORDER BY date DESC LIMIT 1)
   AND m1.ma_50 IS NOT NULL AND m1.ma_200 IS NOT NULL;
 
--- Death Cross (opposite)
+-- Death Cross: 50-day MA crosses below 200-day MA
 INSERT INTO technical_signals
 SELECT 
     m1.date,
     'Death Cross' AS signal_type,
     m1.close,
-    '50-day MA crossed below 200-day MA - Bearish signal' AS description
+    '50-day MA crossed below 200-day MA: bearish signal' AS description
 FROM moving_averages m1
 JOIN moving_averages m2 ON m1.date = m2.date
 WHERE m1.ma_50 < m1.ma_200 
@@ -139,8 +152,7 @@ WHERE m1.ma_50 < m1.ma_200
       (SELECT ma_200 FROM moving_averages WHERE date < m1.date ORDER BY date DESC LIMIT 1)
   AND m1.ma_50 IS NOT NULL AND m1.ma_200 IS NOT NULL;
 
--- 6. RSI-ready table (base for further Python or advanced SQL)
--- Note: Full RSI requires iterative calculation; here we prepare the delta/gain/loss foundation
+-- 6. Inputs for RSI: price change, gain and loss
 DROP TABLE IF EXISTS rsi_base;
 CREATE TABLE rsi_base (
     date TEXT PRIMARY KEY,
@@ -160,17 +172,17 @@ SELECT
 FROM stock_prices;
 
 -- =====================================================
--- Example Analysis Queries (run these after creation)
+-- Example queries (run after the tables exist)
 -- =====================================================
 
--- Query 1: Latest indicators
+-- Query 1: Latest moving averages
 -- SELECT * FROM moving_averages ORDER BY date DESC LIMIT 5;
 
--- Query 2: Oversold periods (would join with RSI if computed)
+-- Query 2: Days with a drop of more than 3%
 -- SELECT date, close, daily_return FROM daily_returns WHERE daily_return < -0.03 ORDER BY date;
 
--- Query 3: Best performing years
+-- Query 3: Years ranked by return
 -- SELECT year, ROUND(total_return * 100, 2) || '%' as return_pct, trading_days FROM yearly_performance ORDER BY total_return DESC;
 
--- Query 4: Bullish signals count
+-- Query 4: Count of each signal type
 -- SELECT signal_type, COUNT(*) as occurrences FROM technical_signals GROUP BY signal_type;

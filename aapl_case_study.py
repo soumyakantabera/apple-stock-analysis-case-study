@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """
-Educational Case Study: Apple Inc. (AAPL) Stock Performance Analysis
-Demonstration of financial data pipeline using simulated market data,
-CSV/SQLite storage, SQL window functions, technical indicators, 
-and visualization (for portfolio review / skill demonstration)
+AAPL stock case study.
 
-Note: Price data is simulated via Geometric Brownian Motion (no internet access).
-All analysis is for educational purposes only.
+Builds simulated daily prices, saves them to CSV and SQLite, computes
+technical indicators and draws six charts.
+
+The prices come from Geometric Brownian Motion because no live data feed
+was available. They are not real AAPL prices.
 
 Date: April 2026
 """
@@ -14,49 +14,63 @@ Date: April 2026
 import pandas as pd
 import numpy as np
 import matplotlib.pyplot as plt
-import seaborn as sns
+import matplotlib.dates as mdates
+from matplotlib import font_manager
+import glob
 import sqlite3
 import os
 from datetime import datetime
 
-# Configuration
-sns.set_style('whitegrid')
-plt.rcParams['figure.figsize'] = (12, 6)
-plt.rcParams['font.size'] = 10
-plt.rcParams['axes.titlesize'] = 14
-plt.rcParams['axes.labelsize'] = 11
+# Chart style, shared by all six figures
+for _font in glob.glob(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'fonts', '*.ttf')):
+    font_manager.fontManager.addfont(_font)
+
+INK, MUTED, GRID = '#14213d', '#5b6478', '#e6e9f0'
+BLUE, ORANGE, AQUA, RED = '#2a78d6', '#eb6834', '#1baf7a', '#d03b3b'
+
+plt.rcParams.update({
+    'font.family': ['Lato', 'DejaVu Sans'],
+    'font.size': 15, 'text.color': INK, 'axes.labelcolor': MUTED,
+    'xtick.color': MUTED, 'ytick.color': MUTED,
+    'axes.spines.top': False, 'axes.spines.right': False, 'axes.spines.left': False,
+    'axes.axisbelow': True, 'axes.edgecolor': GRID, 'axes.grid': True, 'axes.grid.axis': 'y', 'grid.color': GRID,
+    'xtick.major.size': 0, 'ytick.major.size': 0,
+    'axes.titlesize': 20, 'axes.titleweight': 'bold', 'axes.titlelocation': 'left',
+    'axes.titlepad': 44, 'legend.frameon': False,
+})
 
 TICKER = 'AAPL'
 START_DATE = '2023-01-01'
 END_DATE = '2025-04-25'
-DB_PATH = '/home/workdir/artifacts/finance_case_study.db'
-CSV_PATH = '/home/workdir/artifacts/aapl_stock_data.csv'
-PLOTS_DIR = '/home/workdir/artifacts/plots/'
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+DB_PATH = os.path.join(BASE_DIR, 'finance_case_study.db')
+CSV_PATH = os.path.join(BASE_DIR, 'aapl_stock_data.csv')
+PLOTS_DIR = os.path.join(BASE_DIR, 'plots', '')
 
 def generate_mock_yfinance_data(start_date: str, end_date: str, ticker: str) -> pd.DataFrame:
     """
-    Simulate realistic AAPL stock data as if downloaded via yfinance.download()
-    Includes Open, High, Low, Close, Adj Close, Volume
+    Simulate AAPL-like daily data in the shape yfinance.download() returns:
+    Open, High, Low, Close, Adj Close, Volume.
     """
     dates = pd.date_range(start=start_date, end=end_date, freq='B')  # Business days only
     n = len(dates)
     
     np.random.seed(42)  # Reproducible results
     
-    # Realistic parameters for AAPL (2023-2025 period)
+    # Parameters chosen to resemble AAPL over 2023-2025
     # ~0.09% daily drift (~25% annualized), ~1.6% daily vol (~25% ann. vol)
     daily_drift = 0.00092
     daily_vol = 0.0165
     
     returns = np.random.normal(daily_drift, daily_vol, n)
-    close_prices = 128.0 * np.cumprod(1 + returns)  # Realistic start ~$128-130 in early 2023
+    close_prices = 128.0 * np.cumprod(1 + returns)  # Start near $128-130 in early 2023
     
-    # Generate realistic OHLCV
+    # Build open, high and low around the close
     open_prices = close_prices * (1 + np.random.uniform(-0.004, 0.004, n))
     high_prices = np.maximum(open_prices, close_prices) * (1 + np.random.uniform(0.003, 0.022, n))
     low_prices = np.minimum(open_prices, close_prices) * (1 + np.random.uniform(-0.022, -0.003, n))
     
-    # Volume: base + spike on high volatility days
+    # Volume: a random base, scaled up on large-move days
     base_volume = np.random.randint(45_000_000, 95_000_000, n)
     volume = (base_volume * (1 + np.abs(returns) * 8)).astype(int)
     
@@ -70,7 +84,7 @@ def generate_mock_yfinance_data(start_date: str, end_date: str, ticker: str) -> 
         'Volume': volume
     })
     
-    # Ensure logical OHLC relationships
+    # Make sure High and Low bracket Open and Close
     df['High'] = df[['Open', 'Close', 'High']].max(axis=1)
     df['Low'] = df[['Open', 'Close', 'Low']].min(axis=1)
     
@@ -78,7 +92,7 @@ def generate_mock_yfinance_data(start_date: str, end_date: str, ticker: str) -> 
     return df
 
 def calculate_technical_indicators(df: pd.DataFrame) -> pd.DataFrame:
-    """Compute key technical indicators (MA, RSI, Bollinger, drawdown) and risk metrics."""
+    """Add returns, moving averages, volatility, RSI, Bollinger Bands and drawdown."""
     df = df.copy()
     
     # Returns
@@ -200,124 +214,102 @@ def create_sql_database(df: pd.DataFrame, df_ind: pd.DataFrame, db_path: str):
     
     conn.close()
     print(f"\n[SQL] Database saved to: {db_path}")
-    print("[SQL] See sql_analysis_tables.sql for additional pure-SQL analysis tables (standard window functions; syntax is compatible with BigQuery for demonstration)")
+    print("[SQL] See sql_analysis_tables.sql for additional pure-SQL analysis tables (written for SQLite)")
 
 def generate_visualizations(df: pd.DataFrame, df_ind: pd.DataFrame, plots_dir: str, ticker: str):
-    """Generate 6 educational visualizations for technical analysis demonstration."""
+    """Draw the six charts and save them as PNG files."""
     os.makedirs(plots_dir, exist_ok=True)
     
-    # 1. Price Trend + Moving Averages (core trend analysis)
-    fig, ax = plt.subplots(figsize=(14, 7))
-    ax.plot(df.index, df['Close'], label='Close Price', linewidth=1.8, color='#1f77b4')
-    ax.plot(df.index, df_ind['ma_20'], label='20-Day MA', linewidth=1.2, color='#ff7f0e', alpha=0.85)
-    ax.plot(df.index, df_ind['ma_50'], label='50-Day MA', linewidth=1.2, color='#2ca02c', alpha=0.85)
-    ax.plot(df.index, df_ind['ma_200'], label='200-Day MA (Golden/Death Cross Ref)', linewidth=1.8, color='#d62728', alpha=0.9)
-    ax.set_title(f'{ticker} Stock Price with Moving Averages\n(Jan 2023 – Apr 2025)', fontsize=15, fontweight='bold', pad=15)
-    ax.set_xlabel('Date')
-    ax.set_ylabel('Adjusted Close Price (USD)')
-    ax.legend(loc='upper left', framealpha=0.95)
-    ax.grid(True, alpha=0.25)
-    plt.tight_layout()
-    plt.savefig(f'{plots_dir}01_price_trend_ma.png', dpi=160, bbox_inches='tight')
-    plt.close()
-    
-    # 2. Daily Returns Distribution (statistical view)
-    fig, ax = plt.subplots(figsize=(11, 6))
+    def save(fig, name):
+        for ax in fig.axes:
+            if not name.startswith('02'):
+                ax.xaxis.set_major_locator(mdates.MonthLocator(bymonth=(1, 7)))
+                ax.xaxis.set_major_formatter(mdates.DateFormatter('%b %Y'))
+        fig.tight_layout()
+        fig.savefig(f'{plots_dir}{name}', dpi=160)
+        plt.close(fig)
+
+    def legend(ax, n):
+        ax.legend(loc='lower left', bbox_to_anchor=(-0.01, 1.0), ncol=n, fontsize=14, handlelength=1.4)
+
+    # 1. Price and moving averages
+    fig, ax = plt.subplots(figsize=(10, 6.2))
+    ax.plot(df.index, df['Close'], label='Close', linewidth=1.6, color=INK)
+    ax.plot(df.index, df_ind['ma_20'], label='20-day average', linewidth=1.3, color=AQUA)
+    ax.plot(df.index, df_ind['ma_50'], label='50-day average', linewidth=1.8, color=BLUE)
+    ax.plot(df.index, df_ind['ma_200'], label='200-day average', linewidth=2.2, color=ORANGE)
+    ax.set_title(f'{ticker} price and moving averages (simulated, USD)')
+    legend(ax, 4)
+    save(fig, '01_price_trend_ma.png')
+
+    # 2. Daily return distribution
+    fig, ax = plt.subplots(figsize=(10, 5.8))
     returns = df_ind['daily_return'].dropna() * 100
-    sns.histplot(returns, bins=60, kde=True, color='#2ca02c', alpha=0.75, ax=ax, edgecolor='white')
-    mean_ret = returns.mean()
-    std_ret = returns.std()
-    ax.axvline(mean_ret, color='#d62728', linestyle='--', linewidth=2, label=f'Mean: {mean_ret:.2f}%')
-    ax.axvline(mean_ret + std_ret, color='#ff7f0e', linestyle=':', linewidth=1.5, label=f'+1σ: {mean_ret+std_ret:.2f}%')
-    ax.axvline(mean_ret - std_ret, color='#ff7f0e', linestyle=':', linewidth=1.5, label=f'-1σ: {mean_ret-std_ret:.2f}%')
-    ax.set_title(f'{ticker} Daily Returns Distribution\n(Normal-ish with fat tails typical of equities)', fontsize=14, fontweight='bold')
-    ax.set_xlabel('Daily Return (%)')
-    ax.set_ylabel('Frequency')
-    ax.legend(loc='upper right')
-    plt.tight_layout()
-    plt.savefig(f'{plots_dir}02_returns_distribution.png', dpi=160, bbox_inches='tight')
-    plt.close()
-    
-    # 3. Cumulative Returns (performance over time)
-    cum_ret = (1 + df_ind['daily_return'].fillna(0)).cumprod() - 1
-    fig, ax = plt.subplots(figsize=(13, 6))
-    ax.plot(df.index, cum_ret * 100, color='#d62728', linewidth=2.2, label='Cumulative Return')
-    ax.fill_between(df.index, cum_ret * 100, 0, where=(cum_ret >= 0), alpha=0.35, color='#2ca02c')
-    ax.fill_between(df.index, cum_ret * 100, 0, where=(cum_ret < 0), alpha=0.35, color='#d62728')
-    ax.axhline(0, color='black', linewidth=0.9, linestyle='-')
-    ax.set_title(f'{ticker} Cumulative Total Return (%) — {START_DATE} to {END_DATE}', fontsize=14, fontweight='bold')
-    ax.set_xlabel('Date')
-    ax.set_ylabel('Cumulative Return (%)')
-    ax.legend(loc='upper left')
-    ax.grid(True, alpha=0.3)
-    plt.tight_layout()
-    plt.savefig(f'{plots_dir}03_cumulative_returns.png', dpi=160, bbox_inches='tight')
-    plt.close()
-    
-    # 4. Bollinger Bands (volatility & mean-reversion)
-    fig, ax = plt.subplots(figsize=(14, 7))
-    ax.plot(df.index, df['Close'], label='Close Price', color='black', linewidth=1.3)
-    ax.plot(df.index, df_ind['bb_upper'], label='Upper Band (+2σ)', color='#9467bd', linestyle='--', alpha=0.75)
-    ax.plot(df.index, df_ind['bb_middle'], label='Middle Band (20-MA)', color='#1f77b4', linewidth=1.5)
-    ax.plot(df.index, df_ind['bb_lower'], label='Lower Band (-2σ)', color='#9467bd', linestyle='--', alpha=0.75)
-    ax.fill_between(df.index, df_ind['bb_upper'], df_ind['bb_lower'], alpha=0.08, color='#1f77b4')
-    ax.set_title(f'{ticker} Bollinger Bands (20-period, 2 std dev)\nVolatility Squeeze & Expansion Zones', fontsize=14, fontweight='bold')
-    ax.set_xlabel('Date')
-    ax.set_ylabel('Price (USD)')
-    ax.legend(loc='upper left', fontsize=9)
-    ax.grid(True, alpha=0.25)
-    plt.tight_layout()
-    plt.savefig(f'{plots_dir}04_bollinger_bands.png', dpi=160, bbox_inches='tight')
-    plt.close()
-    
-    # 5. Price + RSI (momentum oscillator)
-    fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(14, 8.5), gridspec_kw={'height_ratios': [3.2, 1]})
-    
-    ax1.plot(df.index, df['Close'], color='#1f77b4', linewidth=1.6)
-    ax1.set_ylabel('Price (USD)', fontsize=11)
-    ax1.set_title(f'{ticker} Price Action & RSI(14) Momentum Indicator', fontsize=14, fontweight='bold', pad=10)
-    ax1.grid(True, alpha=0.25)
-    
-    ax2.plot(df.index, df_ind['rsi_14'], color='#8c564b', linewidth=1.4)
-    ax2.axhline(70, color='#d62728', linestyle='--', alpha=0.8, linewidth=1.2, label='Overbought (70)')
-    ax2.axhline(30, color='#2ca02c', linestyle='--', alpha=0.8, linewidth=1.2, label='Oversold (30)')
-    ax2.fill_between(df.index, 70, df_ind['rsi_14'].clip(upper=70), where=(df_ind['rsi_14'] > 70), alpha=0.35, color='#d62728')
-    ax2.fill_between(df.index, 30, df_ind['rsi_14'].clip(lower=30), where=(df_ind['rsi_14'] < 30), alpha=0.35, color='#2ca02c')
-    ax2.set_ylim(15, 85)
-    ax2.set_ylabel('RSI (14)', fontsize=11)
-    ax2.set_xlabel('Date')
-    ax2.legend(loc='upper right', fontsize=9)
-    ax2.grid(True, alpha=0.25)
-    
-    plt.tight_layout()
-    plt.savefig(f'{plots_dir}05_price_rsi.png', dpi=160, bbox_inches='tight')
-    plt.close()
-    
-    # 6. Underwater Drawdown Chart (risk visualization)
-    fig, ax = plt.subplots(figsize=(13, 5))
-    dd_pct = df_ind['drawdown'] * 100
-    ax.fill_between(df.index, dd_pct, 0, color='#d62728', alpha=0.65)
-    ax.plot(df.index, dd_pct, color='#8c0000', linewidth=1.2)
-    ax.axhline(0, color='black', linewidth=1)
-    ax.set_title(f'{ticker} Drawdown Profile (Peak-to-Trough Declines)', fontsize=14, fontweight='bold')
-    ax.set_xlabel('Date')
-    ax.set_ylabel('Drawdown from Peak (%)')
-    ax.grid(True, alpha=0.3)
-    plt.tight_layout()
-    plt.savefig(f'{plots_dir}06_drawdown.png', dpi=160, bbox_inches='tight')
-    plt.close()
+    ax.hist(returns, bins=50, color=BLUE, edgecolor='white', linewidth=1.2)
+    mean_ret, std_ret = returns.mean(), returns.std()
+    ax.axvline(mean_ret, color=INK, linewidth=1.8, label=f'Mean {mean_ret:.2f}%')
+    ax.axvline(mean_ret + std_ret, color=INK, linestyle=':', label=f'One standard deviation either side ({std_ret:.2f}%)')
+    ax.axvline(mean_ret - std_ret, color=INK, linestyle=':')
+    ax.set_title(f'{ticker} daily returns (%), number of days')
+    legend(ax, 2)
+    save(fig, '02_returns_distribution.png')
+
+    # 3. Cumulative return
+    cum = ((1 + df_ind['daily_return'].fillna(0)).cumprod() - 1) * 100
+    fig, ax = plt.subplots(figsize=(10, 5.8))
+    ax.plot(df.index, cum, color=BLUE, linewidth=2)
+    ax.fill_between(df.index, cum, 0, alpha=0.12, color=BLUE)
+    ax.axhline(0, color=INK, linewidth=1)
+    ax.annotate(f'{cum.iloc[-1]:+.1f}%', (df.index[-1], cum.iloc[-1]), xytext=(6, 0),
+                textcoords='offset points', va='center', fontweight='bold', annotation_clip=False)
+    ax.set_title(f'{ticker} cumulative return (%)')
+    save(fig, '03_cumulative_returns.png')
+
+    # 4. Bollinger Bands
+    fig, ax = plt.subplots(figsize=(10, 6.2))
+    ax.fill_between(df.index, df_ind['bb_upper'], df_ind['bb_lower'], color=BLUE, alpha=0.16,
+                    linewidth=0, label='Band (\u00b12 standard deviations)')
+    ax.plot(df.index, df_ind['bb_middle'], color=BLUE, linewidth=1.4, label='20-day average')
+    ax.plot(df.index, df['Close'], color=INK, linewidth=1.3, label='Close')
+    ax.set_title(f'{ticker} Bollinger Bands (USD)')
+    legend(ax, 3)
+    save(fig, '04_bollinger_bands.png')
+
+    # 5. Price and RSI, two panels sharing the date axis
+    fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(10, 7.4), sharex=True,
+                                   gridspec_kw={'height_ratios': [2.6, 1]})
+    ax1.plot(df.index, df['Close'], color=INK, linewidth=1.5)
+    ax1.set_title(f'{ticker} price (USD) and 14-day RSI')
+    ax2.plot(df.index, df_ind['rsi_14'], color=BLUE, linewidth=1.3)
+    ax2.axhspan(30, 70, color=BLUE, alpha=0.07, linewidth=0)
+    ax2.set_yticks([30, 50, 70])
+    ax2.set_ylim(0, 100)
+    ax2.set_ylabel('RSI')
+    save(fig, '05_price_rsi.png')
+
+    # 6. Drawdown
+    fig, ax = plt.subplots(figsize=(10, 5.2))
+    dd = df_ind['drawdown'] * 100
+    ax.fill_between(df.index, dd, 0, color=RED, alpha=0.18, linewidth=0)
+    ax.plot(df.index, dd, color=RED, linewidth=1.4)
+    low = dd.idxmin()
+    ax.annotate(f'{dd.min():.1f}% on {low:%d %b %Y}', (low, dd.min()), xytext=(-12, -2),
+                textcoords='offset points', ha='right', va='center', fontweight='bold')
+    ax.set_ylim(dd.min() * 1.12, 0)
+    ax.set_title(f'{ticker} drawdown from the running peak (%)')
+    save(fig, '06_drawdown.png')
     
     print(f"\n[Visualizations] All 6 plots saved to {plots_dir}")
 
 def main():
     print("=" * 70)
-    print("AAPL STOCK EDUCATIONAL CASE STUDY - Technical Demonstration")
+    print("AAPL STOCK CASE STUDY (simulated data)")
     print("=" * 70)
     
     # Step 1: "Download" data (mock yfinance)
-    print("\n[1/6] Generating mock yfinance data (realistic AAPL 2023-2025)...")
+    print("\n[1/6] Generating mock yfinance data (AAPL-like, 2023-2025)...")
     df = generate_mock_yfinance_data(START_DATE, END_DATE, TICKER)
-    print(f"       → {len(df)} trading days | Close range: ${df['Close'].min():.2f} – ${df['Close'].max():.2f}")
+    print(f"       → {len(df)} trading days | Close range: ${df['Close'].min():.2f} to ${df['Close'].max():.2f}")
     
     # Step 2: CSV Export
     print("\n[2/6] Exporting to CSV...")
@@ -361,11 +353,11 @@ def main():
     print(f"    RSI(14): {last_row['rsi_14']:.1f}  |  30d Ann. Vol: {last_row['volatility_30d']*100:.1f}%")
     
     # Step 6: Visualizations
-    print("\n[6/6] Generating intermediate visualizations...")
+    print("\n[6/6] Generating charts...")
     generate_visualizations(df, df_ind, PLOTS_DIR, TICKER)
     
     print("\n" + "=" * 70)
-    print("EDUCATIONAL CASE STUDY COMPLETE!")
+    print("CASE STUDY COMPLETE")
     print(f"  • CSV:           {CSV_PATH}")
     print(f"  • SQLite DB:     {DB_PATH} (2 tables: stock_prices + technical_indicators)")
     print(f"  • Visualizations: {PLOTS_DIR} (6 PNG files)")

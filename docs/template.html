@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AAPL case study (simulated data)</title>
+<style>
+__FONTS__
+html{font-size:19px}
+@media (max-width:560px){html{font-size:18px}}
+:root{--bg:#f5f7fa;--panel:#fff;--ink:#14213d;--muted:#5b6478;--line:#dfe3ec;--c1:#2a78d6;--c2:#eb6834;--c3:#1baf7a;--down:#c93434}
+@media (prefers-color-scheme:dark){:root{--bg:#0d1320;--panel:#131b2a;--ink:#e9edf6;--muted:#9aa5bb;--line:#28334a;--c1:#3987e5;--c2:#d95926;--c3:#199e70;--down:#e66767}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.65 Lato,system-ui,-apple-system,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+main,header{max-width:1160px;margin:0 auto;padding:0 24px}
+header{padding-top:48px}
+h1{font-size:clamp(1.8rem,4.4vw,3rem);line-height:1.12;letter-spacing:-.02em;margin:0 0 16px;max-width:22ch;font-weight:700;text-wrap:balance}
+h2{font-size:1.35rem;margin:56px 0 8px;font-weight:700}
+p{max-width:68ch;margin:0 0 12px;color:var(--muted)}
+.note{color:var(--ink);border-left:3px solid var(--c2);padding-left:12px;margin-top:20px}
+dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin:32px 0;border-top:2px solid var(--ink)}
+dl div{padding:12px 16px 12px 0;border-bottom:1px solid var(--line)}
+dt{color:var(--muted);font-size:.88rem} dd{margin:0;font-size:1.6rem;font-weight:700}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:16px}
+.controls{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;margin-bottom:8px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+button{font:inherit;font-size:.9rem;background:none;color:var(--ink);border:0;padding:6px 14px;cursor:pointer;min-height:36px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--panel)}
+label{font-size:.9rem;display:inline-flex;gap:6px;align-items:center;cursor:pointer;min-height:36px}
+label i{width:14px;height:3px;background:var(--k);display:inline-block}
+input{accent-color:var(--ink)}
+:focus-visible{outline:2px solid var(--c1);outline-offset:2px}
+#readout{display:flex;flex-wrap:wrap;gap:2px 20px;font-size:.9rem;min-height:3.2em;margin:4px 0}
+#readout span{color:var(--muted)} #readout b{color:var(--ink);font-weight:700}
+svg{display:block;width:100%;overflow:visible;touch-action:pan-y}
+svg text{fill:var(--muted);font-size:15px}
+svg text.t{fill:var(--ink);font-weight:700;font-size:17px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:24px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.92rem}
+th,td{text-align:right;padding:8px 12px 8px 0;border-bottom:1px solid var(--line);white-space:nowrap}
+th{color:var(--muted);font-weight:400} th:first-child,td:first-child{text-align:left}
+details{margin-top:24px} summary{cursor:pointer;font-weight:700;padding:6px 0}
+@media (max-width:560px){#layers{display:grid;grid-template-columns:1fr 1fr;gap:0 12px;width:100%}}
+table.text td,table.text th{text-align:left;white-space:normal;vertical-align:top}
+table.tight td,table.tight th{padding:6px 6px 6px 0;text-align:right}
+li{max-width:68ch;color:var(--muted);margin-bottom:8px} li b{color:var(--ink)}
+a{color:var(--c1)}
+main{padding-bottom:64px}
+article h3{font-size:1.05rem;margin:24px 0 4px;font-weight:700}
+</style>
+</head>
+<body>
+<header>
+<h1>Up 45.8% in 28 months, and still 19.1% below its peak</h1>
+<p>My walk through 28 months of an Apple (AAPL) stock project in Python and SQL.</p>
+<p class="note">I simulated these prices. They are not what Apple's stock actually did.</p>
+<dl id="stats"></dl>
+</header>
+<main>
+<section><h2>Why I built this</h2><div id="intro"></div></section>
+<section><h2>The 28 months, told simply</h2><article id="story"></article></section>
+<section aria-labelledby="h-ex">
+<h2 id="h-ex">Have a look around</h2>
+<p>Point at or tap the chart to read any day, or use the arrow keys. From top to bottom you get the price, how far it is below its peak, RSI and how jumpy the last 30 days were.</p>
+<div class="panel">
+<div class="controls">
+<div class="seg" role="group" aria-label="Period" id="range"></div>
+<div id="layers" class="controls" style="margin:0"></div>
+</div>
+<div id="readout" aria-live="polite"></div>
+<div id="main" tabindex="0" role="img" aria-label="Price, drawdown, RSI and volatility by date. Arrow keys move between days."></div>
+</div>
+</section>
+<section><h2>The charts, one at a time</h2><article id="guide"></article></section>
+<section class="two">
+<div><h2>Daily returns</h2><p>Each bar counts days with a move of that size. Tap one to see.</p><div class="panel"><div id="hist"></div><div id="histread" style="font-size:.9rem;min-height:1.6em"></div></div></div>
+<div><h2>Where it ends</h2><p>Above the recent averages, still below the long one.</p><div class="panel scroll"><table id="pos"></table></div></div>
+</section>
+<section><h2>Month by month</h2><p id="monthNote"></p><div class="panel scroll"><table id="monthly" class="tight"></table></div></section>
+<section><h2>The four biggest falls</h2><p id="ddNote"></p><div class="panel scroll"><table id="drawdowns"></table></div></section>
+<section><h2>Risk from other angles</h2><p>The same daily moves, asked a few different questions.</p><div class="panel scroll"><table id="risk" class="text"></table></div></section>
+<section><h2>By year</h2><p>The fall is measured afresh each January here, which is why it looks smaller than 27.9%.</p><div class="panel scroll"><table id="years"></table></div></section>
+<section><h2>Moving-average crossovers</h2><p>Only days with a full 200-day history count.</p><div class="panel scroll"><table id="signals"></table></div>
+<details><summary>Month-end data table</summary><div class="panel scroll"><table id="months"></table></div></details></section>
+<section><h2>What each measure means</h2><div class="panel scroll"><table id="methods" class="text"></table></div></section>
+<section><h2>How it works under the hood</h2><ol id="pipeline"></ol></section>
+<section><h2>What I would not claim</h2><div id="caution"></div></section>
+</main>
+<script>
+const D=__DATA__;
+const $=s=>document.querySelector(s), NS='http://www.w3.org/2000/svg';
+const el=(p,n,a={},t)=>{const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);if(t!=null)e.textContent=t;p.appendChild(e);return e};
+const f=(v,d=2)=>v==null?'n/a':v.toFixed(d), day=s=>new Date(s+'T00:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
+const table=(id,rows)=>$(id).innerHTML=rows.map((r,i)=>'<tr>'+r.map(c=>i?`<td>${c}</td>`:`<th scope="col">${c}</th>`).join('')+'</tr>').join('');
+$('#stats').innerHTML=D.stats.map(s=>`<div><dt>${s[0]}</dt><dd>${s[1]}</dd></div>`).join('');
+table('#pos',D.position);table('#drawdowns',D.drawdowns);table('#risk',D.risk);table('#methods',D.methods);
+table('#monthly',D.monthly.map((r,i)=>i?r.map((v,j)=>j&&v?`<span style="display:block;padding:2px 4px;border-radius:3px;color:var(--ink);background:color-mix(in srgb,var(${v<0?'--down':'--c1'}) ${Math.min(45,Math.abs(v)*3)}%,transparent)">${v}</span>`:v):r));
+const paras=a=>a.map(t=>`<p>${t}</p>`).join('');
+$('#intro').innerHTML=paras(D.intro)+`<p>${D.short}</p>`;
+$('#story').innerHTML=D.story.map(([h,t])=>`<h3>${h}</h3><p>${t}</p>`).join('');
+$('#guide').innerHTML=Object.values(D.charts).map(([h,a,b])=>`<h3>${h}</h3><p>${a}</p><p>${b}</p>`).join('');
+$('#monthNote').textContent=D.monthNote;$('#ddNote').textContent=D.ddNote;
+$('#pipeline').innerHTML=D.pipeline.map(([a,b])=>`<li><b>${a}.</b> ${b}</li>`).join('');
+$('#caution').innerHTML=D.caution.map(t=>`<p>${t}</p>`).join('');table('#years',D.years);table('#signals',D.signals);table('#months',D.months);
+
+const layers={ma20:['20-day average','--c3',false],ma50:['50-day average','--c1',true],ma200:['200-day average','--c2',true],bb:['Bollinger band','--c1',false]};
+let range='All',cur=null,view=[],X,cross,dots;
+for(const r of ['All','2023','2024','2025']){const b=document.createElement('button');b.textContent=r;b.setAttribute('aria-pressed',r===range);b.onclick=()=>{range=r;cur=null;document.querySelectorAll('#range button').forEach(x=>x.setAttribute('aria-pressed',x===b));draw()};$('#range').appendChild(b)}
+for(const k in layers){const [n,c,on]=layers[k],l=document.createElement('label');l.innerHTML=`<input type="checkbox" ${on?'checked':''}><i style="--k:var(${c})"></i>${n}`;l.firstChild.onchange=e=>{layers[k][2]=e.target.checked;draw()};$('#layers').appendChild(l)}
+
+function ticks(a,b,n){const s0=(b-a)/n,m=10**Math.floor(Math.log10(s0)),s=[1,2,5,10].map(x=>x*m).find(x=>x>=s0),o=[];for(let v=Math.ceil(a/s)*s;v<=b+1e-9;v+=s)o.push(+v.toFixed(6));return o}
+function draw(){
+ const box=$('#main');box.innerHTML='';
+ view=D.days.filter(d=>range==='All'||d.date.startsWith(range));
+ const W=box.clientWidth,L=48,R=8,H=690,s=el(box,'svg',{viewBox:`0 0 ${W} ${H}`,height:H});
+ X=i=>L+i/(view.length-1)*(W-L-R);
+ const panel=(top,h,lo,hi,title,tk)=>{const Y=v=>top+h-(v-lo)/(hi-lo)*h;el(s,'text',{x:0,y:top-10,class:'t'},title);
+   for(const t of tk){el(s,'line',{x1:L,x2:W-R,y1:Y(t),y2:Y(t),stroke:'var(--line)'});el(s,'text',{x:L-6,y:Y(t)+4,'text-anchor':'end'},t)}return Y};
+ const path=(Y,k)=>{let p='',pen=false;view.forEach((d,i)=>{if(d[k]==null){pen=false;return}p+=(pen?'L':'M')+X(i).toFixed(1)+' '+Y(d[k]).toFixed(1);pen=true});return p};
+ const line=(Y,k,c,w)=>el(s,'path',{d:path(Y,k),fill:'none',stroke:`var(${c})`,'stroke-width':w,'stroke-linejoin':'round'});
+ const vals=view.flatMap(d=>[d.close,...Object.keys(layers).filter(k=>layers[k][2]).flatMap(k=>k==='bb'?[d.bbl,d.bbu]:[d[k]])]).filter(v=>v!=null);
+ const lo=Math.min(...vals)*.97,hi=Math.max(...vals)*1.03;
+ const Yp=panel(28,300,lo,hi,'Price (USD)',ticks(lo,hi,5));
+ if(layers.bb[2]){const v=view.map((d,i)=>[i,d]).filter(x=>x[1].bbu!=null);
+   el(s,'path',{d:'M'+v.map(([i,d])=>X(i)+' '+Yp(d.bbu)).join('L')+'L'+v.reverse().map(([i,d])=>X(i)+' '+Yp(d.bbl)).join('L')+'Z',fill:'var(--c1)',opacity:.13})}
+ for(const k of ['ma20','ma50','ma200'])if(layers[k][2])line(Yp,k,layers[k][1],2);
+ line(Yp,'close','--ink',1.6);
+ const Yd=panel(368,90,-30,0,'Drawdown from peak (%)',[0,-15,-30]);
+ el(s,'path',{d:path(Yd,'dd')+`L${X(view.length-1)} ${Yd(0)}L${X(0)} ${Yd(0)}Z`,fill:'var(--down)',opacity:.18});line(Yd,'dd','--down',1.4);
+ const Yr=panel(496,62,0,100,'RSI, 14 days',[30,70]);line(Yr,'rsi','--c1',1.4);
+ const Yv=panel(590,70,10,35,'30-day volatility, annualized (%)',[15,25,35]);line(Yv,'vol30','--c1',1.4);
+ const step=Math.max(1,Math.round(view.length/Math.max(3,W/160)));
+ for(let i=0;i<view.length-step/2;i+=step)el(s,'text',{x:X(i),y:H-2},new Date(view[i].date).toLocaleDateString('en-GB',{month:'short',year:'2-digit',timeZone:'UTC'}));
+ cross=el(s,'line',{y1:20,y2:668,stroke:'var(--muted)','stroke-dasharray':'3 3'});
+ dots=[[Yp,'close','--ink'],[Yd,'dd','--down'],[Yr,'rsi','--c1'],[Yv,'vol30','--c1']].map(([Y,k,c])=>({Y,k,e:el(s,'circle',{r:4,fill:`var(${c})`,stroke:'var(--panel)','stroke-width':2})}));
+ const move=e=>{const r=s.getBoundingClientRect();show(Math.round(((e.clientX-r.left)*W/r.width-L)/(W-L-R)*(view.length-1)))};
+ s.onpointermove=move;s.onpointerdown=move;
+ show(cur??view.length-1);
+}
+function show(i){
+ cur=i=Math.max(0,Math.min(view.length-1,i));const d=view[i];
+ cross.setAttribute('x1',X(i));cross.setAttribute('x2',X(i));
+ for(const o of dots){const ok=d[o.k]!=null;o.e.style.display=ok?'':'none';if(ok){o.e.setAttribute('cx',X(i));o.e.setAttribute('cy',o.Y(d[o.k]))}}
+ const r=[['Close','$'+f(d.close)]];
+ for(const k of ['ma20','ma50','ma200'])if(layers[k][2])r.push([layers[k][0],f(d[k])]);
+ if(layers.bb[2])r.push(['Band',f(d.bbl)+' to '+f(d.bbu)]);
+ r.push(['Drawdown',f(d.dd,1)+'%'],['RSI',f(d.rsi,1)],['Volatility',d.vol30==null?'n/a':f(d.vol30,1)+'%'],['Volume',f(d.vol,1)+'M']);
+ $('#readout').innerHTML=`<b>${day(d.date)}</b>`+r.map(([a,b])=>`<span>${a} <b>${b}</b></span>`).join('');
+}
+$('#main').onkeydown=e=>{const k={ArrowLeft:-1,ArrowRight:1,PageUp:-21,PageDown:21,Home:-1e9,End:1e9}[e.key];if(k){e.preventDefault();show(cur+k)}};
+function hist(){
+ const box=$('#hist');box.innerHTML='';const W=box.clientWidth,H=220,s=el(box,'svg',{viewBox:`0 0 ${W} ${H}`,height:H});
+ const lo=-6,w=.5,bins=Array(26).fill(0);D.days.forEach(d=>{if(d.ret!=null)bins[Math.max(0,Math.min(25,Math.floor((d.ret-lo)/w)))]++});
+ const m=Math.max(...bins),bw=W/26;
+ bins.forEach((n,i)=>{const h=n/m*180,g=el(s,'g');el(g,'rect',{x:i*bw,y:0,width:bw,height:195,fill:'transparent'});el(g,'rect',{x:i*bw+1,y:195-h,width:bw-2,height:h,rx:2,fill:'var(--c1)'});
+  g.onpointerenter=g.onpointerdown=()=>$('#histread').textContent=`${n} days with a return from ${lo+i*w}% to ${lo+(i+1)*w}%`});
+ for(const t of [-4,-2,0,2,4,6])el(s,'text',{x:(t-lo)/13*W,y:214,'text-anchor':'middle'},t+'%');
+}
+let t;addEventListener('resize',()=>{clearTimeout(t);t=setTimeout(()=>{draw();hist()},120)});
+draw();hist();
+</script>
+</body>
+</html>
