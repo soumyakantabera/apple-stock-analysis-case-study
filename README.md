@@ -10,6 +10,7 @@ One thing before any numbers: I made these prices up. I had no internet access i
 
 ## <img src="assets/icon-download.svg" width="22" alt=""> Downloads
 
+[![Download the one-page summary](https://img.shields.io/badge/Download-One--page_summary-0F7A5F?style=for-the-badge&logo=data:image/svg%2bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgd2lkdGg9IjI0IiBoZWlnaHQ9IjI0IiByb2xlPSJpbWciIGFyaWEtbGFiZWw9InN0b3J5Ij48ZyBmaWxsPSJub25lIiBzdHJva2U9IiMyYTc4ZDYiIHN0cm9rZS13aWR0aD0iMiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNMTIgNmMtMi0yLTUtMi04LTF2MTRjMy0xIDYtMSA4IDEgMi0yIDUtMiA4LTFWNWMtMy0xLTYtMS04IDF6bTAgMHYxNCIvPjwvZz48L3N2Zz4K)](https://github.com/soumyakantabera/apple-stock-analysis-case-study/raw/main/AAPL_One_Pager.pdf)
 [![Download the PDF report](https://img.shields.io/badge/Download-PDF_report-D03B3B?style=for-the-badge&logo=data:image/svg%2bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgd2lkdGg9IjI0IiBoZWlnaHQ9IjI0IiByb2xlPSJpbWciIGFyaWEtbGFiZWw9InJlcG9ydCI%2BPGcgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmZmZmIiBzdHJva2Utd2lkdGg9IjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI%2BPHBhdGggZD0iTTYgM2g4bDQgNHYxNEg2ek0xNCAzdjRoNE05IDEyaDZNOSAxNmg2Ii8%2BPC9nPjwvc3ZnPgo%3D)](https://github.com/soumyakantabera/apple-stock-analysis-case-study/raw/main/AAPL_Stock_Case_Study_Report.pdf)
 [![Download the Python code](https://img.shields.io/badge/Download-Python_code-3776AB?style=for-the-badge&logo=data:image/svg%2bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgd2lkdGg9IjI0IiBoZWlnaHQ9IjI0IiByb2xlPSJpbWciIGFyaWEtbGFiZWw9ImNvZGUiPjxnIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZmZmZiIgc3Ryb2tlLXdpZHRoPSIyIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxwYXRoIGQ9Im04IDctNSA1IDUgNW04LTEwIDUgNS01IDVNMTQgNGwtNCAxNiIvPjwvZz48L3N2Zz4K)](https://github.com/soumyakantabera/apple-stock-analysis-case-study/raw/main/downloads/aapl-python-code.zip)
 [![Download the SQL file](https://img.shields.io/badge/Download-SQL_file-003B57?style=for-the-badge&logo=data:image/svg%2bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgd2lkdGg9IjI0IiBoZWlnaHQ9IjI0IiByb2xlPSJpbWciIGFyaWEtbGFiZWw9ImRhdGFiYXNlIj48ZyBmaWxsPSJub25lIiBzdHJva2U9IiNmZmZmZmYiIHN0cm9rZS13aWR0aD0iMiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48ZWxsaXBzZSBjeD0iMTIiIGN5PSI1LjUiIHJ4PSI4IiByeT0iMi44Ii8%2BPHBhdGggZD0iTTQgNS41djEzYzAgMS41IDMuNiAyLjggOCAyLjhzOC0xLjMgOC0yLjh2LTEzTTQgMTJjMCAxLjUgMy42IDIuOCA4IDIuOHM4LTEuMyA4LTIuOCIvPjwvZz48L3N2Zz4K)](https://github.com/soumyakantabera/apple-stock-analysis-case-study/raw/main/downloads/aapl-sql.zip)
@@ -20,7 +21,7 @@ The Python and SQL buttons give you a zip. To read the code here instead, open [
 
 If you only have a minute: $10,000 put in at the start would have been worth about $14,577 at the end. Getting there was bumpy. At the August 2024 high the same money was worth about $18,029, and a good part of that was gone again by April 2025.
 
-If you would rather click around, open the [interactive page](docs/index.html) (download it first, or publish `docs/` with GitHub Pages). There is also a [PDF version](AAPL_Stock_Case_Study_Report.pdf).
+If you would rather click around, open the [interactive page](docs/index.html) (download it first, or publish `docs/` with GitHub Pages). There is also a [PDF version](AAPL_Stock_Case_Study_Report.pdf) and a [one-page summary](AAPL_One_Pager.pdf).
 
 ## <img src="assets/icon-chart.svg" width="22" alt=""> The numbers at a glance
 
@@ -261,6 +262,7 @@ apple-stock-analysis-case-study/
 ├── analysis_extras.py          # Extra tables shared by the PDF and web page
 ├── assets/                     # Icons
 ├── build_report.py             # Builds the PDF
+├── build_onepager.py           # Builds the one-page summary
 ├── downloads/                  # Zipped Python and SQL for the download buttons
 ├── docs/
 │   ├── index.html              # Interactive report (self-contained)
@@ -275,6 +277,7 @@ apple-stock-analysis-case-study/
 │   ├── 05_price_rsi.png
 │   └── 06_drawdown.png
 ├── AAPL_Stock_Case_Study_Report.pdf  # PDF version of the report
+├── AAPL_One_Pager.pdf          # One-page summary
 └── README.md
 ```
 
@@ -287,6 +290,7 @@ pip install pandas numpy matplotlib reportlab
 python aapl_case_study.py
 python docs/build_dashboard.py
 python build_report.py
+python build_onepager.py
 sqlite3 finance_case_study.db < sql_analysis_tables.sql   # optional
 ```
 
