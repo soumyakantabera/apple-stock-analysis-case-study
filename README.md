@@ -1,10 +1,20 @@
 # Up 45.8%, and still 19.1% below the peak
 
+[![Python](https://img.shields.io/badge/Python-3.12-3776AB?style=flat-square&logo=python&logoColor=white)](https://www.python.org/) [![SQLite](https://img.shields.io/badge/SQLite-Window_functions-003B57?style=flat-square&logo=sqlite&logoColor=white)](https://www.sqlite.org/) [![pandas](https://img.shields.io/badge/pandas-data-150458?style=flat-square&logo=pandas&logoColor=white)](https://pandas.pydata.org/) [![NumPy](https://img.shields.io/badge/NumPy-maths-013243?style=flat-square&logo=numpy&logoColor=white)](https://numpy.org/) [![Matplotlib](https://img.shields.io/badge/Matplotlib-charts-11557C?style=flat-square)](https://matplotlib.org/) [![ReportLab](https://img.shields.io/badge/ReportLab-PDF-B31B1B?style=flat-square)](https://www.reportlab.com/) [![MIT license](https://img.shields.io/badge/License-MIT-2EA44F?style=flat-square)](LICENSE)
+
 My walk through 28 months of an Apple (AAPL) stock project, built in Python and SQL.
 
 I built this project to take one stock all the way through a data workflow: get daily prices, store them, calculate the usual indicators in Python, repeat the core ones in SQL, and explain what comes out.
 
 One thing before any numbers: I made these prices up. I had no internet access in the environment I used, so I simulated 605 days that behave a bit like Apple (AAPL). Please read every figure as practice material. None of it is what Apple's stock did.
+
+## Downloads
+
+[![Download the PDF report](https://img.shields.io/badge/Download-PDF_report-D03B3B?style=for-the-badge&logo=readthedocs&logoColor=white)](https://github.com/soumyakantabera/apple-stock-analysis-case-study/raw/main/AAPL_Stock_Case_Study_Report.pdf)
+[![Download the Python code](https://img.shields.io/badge/Download-Python_code-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://github.com/soumyakantabera/apple-stock-analysis-case-study/raw/main/downloads/aapl-python-code.zip)
+[![Download the SQL file](https://img.shields.io/badge/Download-SQL_file-003B57?style=for-the-badge&logo=sqlite&logoColor=white)](https://github.com/soumyakantabera/apple-stock-analysis-case-study/raw/main/downloads/aapl-sql.zip)
+
+The Python and SQL buttons give you a zip. To read the code here instead, open [aapl_case_study.py](aapl_case_study.py), [analysis_extras.py](analysis_extras.py), [build_report.py](build_report.py), [build_dashboard.py](docs/build_dashboard.py) or [sql_analysis_tables.sql](sql_analysis_tables.sql).
 
 ![AAPL price with moving averages](plots/01_price_trend_ma.png)
 
@@ -250,6 +260,7 @@ apple-stock-analysis-case-study/
 ├── sql_analysis_tables.sql     # SQL tables and signal detection
 ├── analysis_extras.py          # Extra tables shared by the PDF and web page
 ├── build_report.py             # Builds the PDF
+├── downloads/                  # Zipped Python and SQL for the download buttons
 ├── docs/
 │   ├── index.html              # Interactive report (self-contained)
 │   ├── template.html           # Page layout and behaviour
